@@ -69,7 +69,7 @@ class Field(dataclasses.Field):
     self.assert_default = assert_default
     self.manual_read = manual_read
 
-  @dataclasses._recursive_repr
+  @dataclasses.recursive_repr
   def __repr__(self):
     return ('Field('
             f'name={self.name!r},'
@@ -216,12 +216,12 @@ class BUNFOE:
   def get_byte_size(field_type: Type) -> int:
     if field_type in fs.PRIMITIVE_TYPE_TO_BYTE_SIZE:
       return fs.PRIMITIVE_TYPE_TO_BYTE_SIZE[field_type]
+    elif isinstance(field_type, GenericAlias) and field_type.__origin__ in [FixedStr, MagicStr]:
+      return typing.get_args(field_type)[0]
     elif field_type == bool or issubclass(field_type, MappedBool):
       return BUNFOE.get_byte_size(u8)
     elif issubclass(field_type, u16Rot):
       return BUNFOE.get_byte_size(u16)
-    elif isinstance(field_type, GenericAlias) and field_type.__origin__ in [FixedStr, MagicStr]:
-      return typing.get_args(field_type)[0]
     elif issubclass(field_type, Enum):
       for base_class in field_type.__mro__:
         if issubclass(base_class, int) and base_class in fs.PRIMITIVE_TYPE_TO_BYTE_SIZE:
@@ -424,15 +424,15 @@ class BUNFOE:
       raw_value = self.read_value(u8, offset)
       assert raw_value in [0, 1], f"Boolean must be zero or one, but got value: {raw_value}"
       return bool(raw_value)
+    elif isinstance(field_type, GenericAlias) and field_type.__origin__ in [FixedStr, MagicStr]:
+      str_len = typing.get_args(field_type)[0]
+      return fs.read_str(self.data, offset, str_len)
     elif issubclass(field_type, MappedBool):
       raw_value = self.read_value(u8, offset)
       assert raw_value in field_type.VALID_VALUES, f"Boolean value not valid: {raw_value}"
       return field_type(raw_value)
     elif issubclass(field_type, u16Rot):
       return self.read_value(u16, offset)
-    elif isinstance(field_type, GenericAlias) and field_type.__origin__ in [FixedStr, MagicStr]:
-      str_len = typing.get_args(field_type)[0]
-      return fs.read_str(self.data, offset, str_len)
     elif issubclass(field_type, Enum):
       for base_class in field_type.__mro__:
         if issubclass(base_class, int) and base_class in fs.PRIMITIVE_TYPE_TO_BYTE_SIZE:
@@ -577,6 +577,12 @@ class BUNFOE:
       write_func(self.data, offset, value)
     elif field_type == bool:
       self.save_value(u8, offset, int(value))
+    elif isinstance(field_type, GenericAlias) and field_type.__origin__ == FixedStr:
+      str_len = typing.get_args(field_type)[0]
+      fs.write_str(self.data, offset, value, str_len)
+    elif isinstance(field_type, GenericAlias) and field_type.__origin__ == MagicStr:
+      str_len = typing.get_args(field_type)[0]
+      fs.write_magic_str(self.data, offset, value, str_len)
     elif issubclass(field_type, MappedBool):
       if isinstance(value, bool):
         raw_value = int(value)
@@ -587,12 +593,6 @@ class BUNFOE:
       self.save_value(u8, offset, raw_value)
     elif issubclass(field_type, u16Rot):
       self.save_value(u16, offset, value)
-    elif isinstance(field_type, GenericAlias) and field_type.__origin__ == FixedStr:
-      str_len = typing.get_args(field_type)[0]
-      fs.write_str(self.data, offset, value, str_len)
-    elif isinstance(field_type, GenericAlias) and field_type.__origin__ == MagicStr:
-      str_len = typing.get_args(field_type)[0]
-      fs.write_magic_str(self.data, offset, value, str_len)
     elif issubclass(field_type, Enum):
       for base_class in field_type.__mro__:
         if issubclass(base_class, int) and base_class in fs.PRIMITIVE_TYPE_TO_BYTE_SIZE:
