@@ -1,0 +1,27 @@
+[project]
+name = "gclib"
+version = "1.0.0"
+description = "Implementations of several file formats used by various GameCube games."
+authors = [{name = "LagoLunatic"}]
+license = {file = "LICENSE.txt"}
+readme = "README.md"
+keywords = ["romhacking", "gamecube", "gcn", "gcm", "rarc", "bti", "yaz0", "dol", "bfn", "bmg", "j3d", "jpc"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Games/Entertainment",
+]
+
+requires-python = ">=3.11"
+dependencies = [
+  "imagequant>=1.1.5",
+  "numpy>=2.2.3",
+  "pillow>=13.0.0",
+]
+
+[project.optional-dependencies]
+speedups = [
+  "PyFastBTI @ git+https://github.com/LagoLunatic/PyFastBTI.git@13b24b028b62d199740044f15085f70878ea80a4",
+  "PyFastTextureUtils @ git+https://github.com/LagoLunatic/PyFastTextureUtils.git@ec40de927daa6b59485e34ea01b8bab1ecd1a31a",
+  "PyFastYaz0Yay0 @ git+https://github.com/LagoLunatic/PyFastYaz0Yay0.git@00e19626ab17621416d4b9055b17f0ea3fea66f3",
+]
