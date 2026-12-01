@@ -105,7 +105,7 @@ daNpc_Zelda_c::~daNpc_Zelda_c() {
     }
 #endif
 
-    deleteRes(l_loadResPtrnList[field_0xf80], (const char**)l_resNameList);
+    deleteRes(l_loadResPtrnList[mType], (const char**)l_resNameList);
 }
 
 const daNpc_Zelda_HIOParam daNpc_Zelda_Param_c::m = {{
@@ -164,22 +164,22 @@ int daNpc_Zelda_c::create() {
         (daNpcT_MotionSeqMngr_c::sequenceStepData_c*)l_motionSequenceData, 4,
         l_evtList, l_resNameList);
 
-    field_0xf80 = getType();
+    mType = getType();
 
     mFlowNodeNo = getFlowNodeNo();
 
     mTwilight = false;
 
-    s32 loadResult = loadRes(l_loadResPtrnList[field_0xf80], (const char**)l_resNameList);
+    s32 loadResult = loadRes(l_loadResPtrnList[mType], (const char**)l_resNameList);
     if (loadResult == cPhs_COMPLEATE_e) {
         OS_REPORT("\t(%s:%d) flowNo:%d, PathNo:%02x<%08x> ", fopAcM_getProcNameString(this),
-            field_0xf80, mFlowNodeNo, getPathID(), fopAcM_GetParam(this));
+            mType, mFlowNodeNo, getPathID(), fopAcM_GetParam(this));
         if (isDelete()) {
             OS_REPORT("===>isDelete:TRUE\n");
             return cPhs_ERROR_e;
         }
         OS_REPORT("\n");
-        if (fopAcM_entrySolidHeap(this, createHeapCallBack, heapSize[field_0xf80]) ==
+        if (fopAcM_entrySolidHeap(this, createHeapCallBack, heapSize[mType]) ==
             0)
         {
             return cPhs_ERROR_e;
@@ -209,7 +209,7 @@ int daNpc_Zelda_c::create() {
         mCyl.SetStts(&mCcStts);
         mCyl.SetTgHitCallback(tgHitCallBack);
 
-        if (field_0xf80 == 0) {
+        if (mType == 0) {
             mAcch.SetGrndNone();
             mAcch.SetWallNone();
         }
@@ -335,6 +335,8 @@ u8 daNpc_Zelda_c::getType() {
     switch (param & 0xff) {
     case 0:
         return 0;
+    case 1:
+        return 1;
     default:
         return 0;
     }
@@ -361,11 +363,14 @@ void daNpc_Zelda_c::reset() {
     acStack_20.setall(0);
     acStack_20.y = home.angle.y;
 
-    switch (field_0xf80) {
-    case 0:
-        break;
-    default:
-        break;
+    switch (mType) {
+        case 0:
+            break;
+        case 1:
+            eventInfo.setIdx(0);
+            break;
+        default:
+            break;
     }
 
     setAngle(acStack_20);
@@ -445,7 +450,7 @@ void daNpc_Zelda_c::setParam() {
     mExpressionMorfFrame = mpHIO->m.common.expression_morf_frame;
     mMorfFrames = mpHIO->m.common.morf_frame;
     gravity = mpHIO->m.common.gravity;
-    if (field_0xf80 == 0) {
+    if (mType == 0) {
         mAcch.SetGrndNone();
         mAcch.SetWallNone();
         gravity = 0.0f;
@@ -461,7 +466,7 @@ void daNpc_Zelda_c::setAfterTalkMotion() {
 
 void daNpc_Zelda_c::srchActors() {
 #if DEBUG
-    switch (field_0xf80) {
+    switch (mType) {
     case 0:
     default:
         break;
@@ -552,7 +557,7 @@ void daNpc_Zelda_c::setAttnPos() {
     mJntAnm.setEyeAngleY(eyePos, mCurAngle.y, 0, 1.0f, 0);
     acStack_3c.set(0.0f, 0.0f, 0.0f);
     acStack_3c.y = mpHIO->m.common.attention_offset;
-    if (field_0xf80 == 0) {
+    if (mType == 0) {
         acStack_3c.set(0.0f, 170.0f, 10.0f);
     }
     mDoMtx_stack_c::YrotS(mCurAngle.y);
@@ -590,7 +595,7 @@ void daNpc_Zelda_c::setCollision() {
         newCenter.set(0.0f,0.0f,0.0f);
         f32 cylH = mCylH;
         f32 wallR = mWallR;
-        if (field_0xf80 == 0) {
+        if (mType == 0) {
             newCenter.set(0.0f,0.0f,20.0f);
             cylH = 160.0f;
             wallR = 44.0f;
@@ -660,7 +665,7 @@ int daNpc_Zelda_c::wait(void* param_0) {
     case 0:
     case 1:
         if (!mStagger.checkStagger()) {
-            if (field_0xf80 == 0) {
+            if (mType == 0) {
                 mFaceMotionSeqMngr.setNo(1, -1.0f, 0, 0);
                 mMotionSeqMngr.setNo(1, -1.0f, 0, 0);
             } else {
@@ -671,7 +676,7 @@ int daNpc_Zelda_c::wait(void* param_0) {
         }
     case 2:
         if (!mStagger.checkStagger()) {
-            if (field_0xf80 == 0) {
+            if (mType == 0) {
                 mPlayerActorMngr.remove();
             }
 
@@ -720,39 +725,39 @@ int daNpc_Zelda_c::wait(void* param_0) {
 
 int daNpc_Zelda_c::talk(void* param_0) {
     switch (mMode) {
-    case 0:
-    case 1:
-        if (!mStagger.checkStagger()) {
-            initTalk(mFlowNodeNo, NULL);
-            mMode = 2;
-        }
-    case 2:
-        if (!mStagger.checkStagger()) {
-            if (mTwilight || mPlayerAngle == mCurAngle.y || field_0xf80 == 0) {
-                if (talkProc(NULL, 0, NULL, 0)) {
-                    int retVal;
-                    u32 unused = mFlow.getEventId(&retVal);
-                    if (mFlow.checkEndFlow()) {
-                        mPlayerActorMngr.entry(daPy_getPlayerActorClass());
-
-                        dComIfGp_event_reset();
-
-                        mMode = 3;
-                    }
-                }
-
-                mJntAnm.lookPlayer(0);
-                if (mTwilight || field_0xf80 == 0) {
-                    mJntAnm.lookNone(0);
-                }
-            } else {
-                mJntAnm.lookPlayer(0);
-                step(mPlayerAngle, -1, -1, 15, 0);
+        case 0:
+        case 1:
+            if (!mStagger.checkStagger()) {
+                initTalk(mFlowNodeNo, NULL);
+                mMode = 2;
             }
-        }
-    case 3:
-    default:
-        break;
+        case 2:
+            if (!mStagger.checkStagger()) {
+                if (mTwilight || mPlayerAngle == mCurAngle.y || mType == 0) {
+                    if (talkProc(NULL, 0, NULL, 0)) {
+                        int retVal;
+                        u32 unused = mFlow.getEventId(&retVal);
+                        if (mFlow.checkEndFlow()) {
+                            mPlayerActorMngr.entry(daPy_getPlayerActorClass());
+
+                            dComIfGp_event_reset();
+
+                            mMode = 3;
+                        }
+                    }
+
+                    mJntAnm.lookPlayer(0);
+                    if (mTwilight || mType == 0) {
+                        mJntAnm.lookNone(0);
+                    }
+                } else {
+                    mJntAnm.lookPlayer(0);
+                    step(mPlayerAngle, -1, -1, 15, 0);
+                }
+            }
+        case 3:
+        default:
+            break;
     }
 
     return 0;

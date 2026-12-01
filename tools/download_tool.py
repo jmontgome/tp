@@ -88,6 +88,16 @@ def wibo_url(tag: str) -> str:
     return f"{repo}/releases/download/{tag}/wibo-{arch}"
 
 
+def superbmd_url(tag: str) -> str:
+    # Converts DAE (Collada) <-> BMD/BDL (the J3D model formats TP's engine
+    # loads). Asset naming confirmed against the actual v2.5.0 release:
+    # tag "v2.5.0" -> asset "SuperBMD_2.5.0.zip" (tag with the leading "v"
+    # stripped). Pass e.g. --tag v2.5.0.
+    repo = "https://github.com/RenolY2/SuperBMD"
+    version = tag.lstrip("v")
+    return f"{repo}/releases/download/{tag}/SuperBMD_{version}.zip"
+
+
 TOOLS: Dict[str, Callable[[str], str]] = {
     "binutils": binutils_url,
     "compilers": compilers_url,
@@ -95,6 +105,7 @@ TOOLS: Dict[str, Callable[[str], str]] = {
     "objdiff-cli": objdiff_cli_url,
     "sjiswrap": sjiswrap_url,
     "wibo": wibo_url,
+    "superbmd": superbmd_url,
 }
 
 

@@ -31,6 +31,7 @@
 #include "JSystem/JHostIO/JORServer.h"
 #include "JSystem/JKernel/JKRExpHeap.h"
 #include "JSystem/JFramework/JFWSystem.h"
+#include "JSystem/JUtility/JUTReport.h"
 #include "f_ap/f_ap_game.h"
 #include "d/d_bg_parts.h"
 #include "f_op/f_op_kankyo_mng.h"
@@ -674,6 +675,12 @@ static int dScnPly_Draw(dScnPly_c* i_this) {
 
         dAttention_c* attention = dComIfGp_getAttention();
         attention->Draw();
+
+        fopAc_ac_c* player = dComIfGp_getPlayer(0);
+        if (player != NULL) {
+            cXyz& pos = player->current.pos;
+            //JUTReport(20, 20, "Pos: %.1f, %.1f, %.1f", pos.x, pos.y, pos.z);
+        }
     }
 
     #if DEBUG

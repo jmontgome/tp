@@ -128,12 +128,144 @@ class BMGFile:
         self._write_section_headers()
         new_index = self.num_messages - 1
         assert self.get_string(new_index) == new_string_bytes
+
+        # Also append to MID1 -- confirmed via libs/JSystem/src/JMessage/
+        # resource.cpp (TResource::toMessageIndex_messageID) that the
+        # in-game string-rendering subsystem (JMessage::TControl /
+        # TProcessor) does NOT look messages up by scanning INF1 at all.
+        # It binary-searches MID1, a separate sorted u32 array that must
+        # stay index-aligned with INF1 (MID1[i] == INF1.entries[i].message_id
+        # for every real entry -- confirmed by direct inspection of
+        # zel_01.bmg: 1820/1820 entries matched, isOrdered=True, form=0).
+        # Without a MID1 entry, dMsgObject_c's own getMessageIndex (which
+        # scans INF1 directly) finds the new entry fine, camera/flow setup
+        # all succeeds -- but the actual text renderer's lookup silently
+        # returns "not found" every frame, which is the exact "turns to
+        # face you, then hangs waiting on a textbox that never appears"
+        # symptom. Because MID1's array position must match INF1's
+        # append-only index, new message_id values MUST sort after every
+        # existing MID1 value -- there's no safe way to insert a smaller
+        # id without breaking the binary search for other entries.
+        mid1_off, mid1_size = self._find_section(b"MID1")
+        mid1_count = struct.unpack_from(">H", self.data, mid1_off + 8)[0]
+        mid1_content_off = mid1_off + 0x10
+        if mid1_count:
+            last_value = struct.unpack_from(
+                ">I", self.data, mid1_content_off + (mid1_count - 1) * 4
+            )[0]
+            if message_id <= last_value:
+                raise ValueError(
+                    f"message_id {message_id} must be greater than the "
+                    f"highest existing MID1 value ({last_value}) -- MID1 "
+                    "must stay sorted and index-aligned with INF1"
+                )
+        mid1_insert_at = mid1_content_off + mid1_count * 4
+        self.data[mid1_insert_at:mid1_insert_at] = struct.pack(">I", message_id)
+        struct.pack_into(">H", self.data, mid1_off + 8, mid1_count + 1)
+        struct.pack_into(">I", self.data, mid1_off + 4, mid1_size + 4)
+        self._write_total_length()
+
         return new_index
 
     def _write_section_headers(self):
         struct.pack_into(">I", self.data, self.inf1_off + 4, self.inf1_size)
         struct.pack_into(">H", self.data, self.inf1_off + 8, self.num_messages)
         struct.pack_into(">I", self.data, self.dat1_off + 4, self.dat1_size)
+        self._write_total_length()
+
+    def _write_total_length(self):
+        """Overall file length @ offset 0x08 of the THeader. Never updated
+        before -- if the game's resource loader trusts this field (rather
+        than the archive entry's real byte count) to know how much of the
+        file to actually load into memory, every byte appended past the
+        ORIGINAL file size (anything in FLI1, since it's always the last
+        section) would be silently truncated on load, even though it's
+        correctly written to disk. Call after every append that grows the
+        file."""
+        struct.pack_into(">I", self.data, 8, len(self.data))
+
+    def _find_section(self, tag: bytes):
+        """Scans sections after DAT1 (MID1, FLW1, FLI1, ...) using CURRENT
+        offsets -- must be called fresh each time, not cached, since earlier
+        add_message() calls shift everything after DAT1's content."""
+        off = self.dat1_off + self.dat1_size
+        for _ in range(self.num_sections - 2):  # INF1 and DAT1 already parsed
+            cur_tag = bytes(self.data[off:off + 4])
+            size = struct.unpack_from(">I", self.data, off + 4)[0]
+            if cur_tag == tag:
+                return off, size
+            off += size
+        raise KeyError(tag)
+
+    def _flw1_idx_table_bounds(self):
+        """FLW1's own trailing u16 table (after the node table) is NOT the
+        flow-id lookup -- confirmed against src/d/d_msg_flow.cpp line 687
+        (`setNodeIndex(mFlowIdxTBL[node->next_node_idx], ...)`), it's indexed
+        by a node's own next_node_idx for cross-flow jumps mid-conversation,
+        unrelated to the initial flow_id -> node lookup. Not used by
+        add_flow_message_node; kept only for reference/future use."""
+        flw_off, flw_size = self._find_section(b"FLW1")
+        node_count = struct.unpack_from(">H", self.data, flw_off + 8)[0]
+        node_tbl_start = flw_off + 0x10
+        return flw_off, flw_size, node_count, node_tbl_start
+
+    def add_flow_message_node(self, flow_id: int, msg_index: int) -> int:
+        """Appends a new terminal (type=1 MESSAGE, next_node_idx=0xFFFF) node
+        to the FLW1 flow-chart table, pointing at msg_index (a raw INF1
+        entry index -- e.g. add_message()'s return value, NOT a message_id),
+        then binds it to flow_id via a new entry appended to FLI1 (the real
+        flow-id lookup table), so dMsgFlow_c::getInitNodeIndex(flow_id) finds
+        it when an actor's ACTR angle.x == flow_id is passed to initTalk().
+        Returns the new node's index.
+
+        Format confirmed against real zel_00.bmg/zel_01.bmg data and
+        src/d/d_msg_flow.cpp:
+        - FLW1 (dMsgFlow_c::init, mFlowNodeTBL): 16-byte sub-header (u16
+          node_count @ +8), then node_count * 8-byte mesg_flow_node entries
+          (type, field_0x1, msg_index:u16, next_node_idx:u16, unk_0x6:u16 --
+          0xFF00 confirmed as the universal value on every real terminal
+          MESSAGE node).
+        - FLI1 (dMsgFlow_c::getInitNodeIndex, mLabelInfo_p): 16-byte
+          sub-header (u16 entry_count @ +8), then entry_count * 8-byte
+          entries: u32 (top 16 bits = flow_id, bottom 16 bits always 0 on
+          every real entry inspected) + u16 node_idx + u16 (always 0).
+          getInitNodeIndex does a LINEAR SCAN of this table for
+          `entry_u32 >> 16 == flow_id` -- it is NOT indexed/keyed by
+          position, so appending a new entry at the end is safe regardless
+          of existing flow_id ordering."""
+        flw_off, flw_size, node_count, node_tbl_start = self._flw1_idx_table_bounds()
+        nodes_bytes = node_count * 8
+        idx_tbl_start = node_tbl_start + nodes_bytes
+
+        new_node_idx = node_count
+        new_node_bytes = struct.pack(">BBHHH", 1, 0, msg_index, 0xFFFF, 0xFF00)
+
+        # Insert the new node right before FLW1's trailing idx table (shifts
+        # it +8 bytes -- harmless, it's addressed by its own node_count-based
+        # start offset, recomputed fresh every time, not a fixed position).
+        self.data[idx_tbl_start:idx_tbl_start] = new_node_bytes
+        struct.pack_into(">H", self.data, flw_off + 8, node_count + 1)
+        struct.pack_into(">I", self.data, flw_off + 4, flw_size + 8)
+
+        # Now bind flow_id -> new_node_idx via a new FLI1 entry, appended at
+        # FLI1's end (always the last section in every file inspected, so no
+        # further sections need shifting).
+        fli_off, fli_size = self._find_section(b"FLI1")
+        label_count = struct.unpack_from(">H", self.data, fli_off + 8)[0]
+        existing_scan_start = fli_off + 0x10
+        for i in range(label_count):
+            eoff = existing_scan_start + i * 8
+            if struct.unpack_from(">I", self.data, eoff)[0] >> 16 == flow_id:
+                raise ValueError(f"flow_id {flow_id} already bound (FLI1 entry {i})")
+
+        new_entry = struct.pack(">IHH", flow_id << 16, new_node_idx, 0)
+        fli_entries_end = fli_off + fli_size
+        self.data[fli_entries_end:fli_entries_end] = new_entry
+        struct.pack_into(">H", self.data, fli_off + 8, label_count + 1)
+        struct.pack_into(">I", self.data, fli_off + 4, fli_size + 8)
+
+        self._write_total_length()
+        return new_node_idx
 
     def save(self) -> bytes:
         return bytes(self.data)

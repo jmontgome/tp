@@ -95,8 +95,8 @@ class DzsFile:
 
     # --- ACTR-specific helpers ---
 
-    def read_actr_entries(self, index: int = 0):
-        chunk = self.find_chunk(b"ACTR", index)
+    def read_actr_entries(self, index: int = 0, tag: bytes = b"ACTR"):
+        chunk = self.find_chunk(tag, index)
         out = []
         for i in range(chunk["entry_num"]):
             off = chunk["offset"] + i * ACTR_ENTRY_SIZE
@@ -119,6 +119,13 @@ class DzsFile:
         name_bytes = name_bytes.ljust(8, b"\x00")
         return struct.pack(ACTR_ENTRY_STRUCT, name_bytes, params, *pos, *angle, set_id)
 
-    def add_actor(self, name: str, params: int, pos, angle, set_id: int = 0xFFFF, index: int = 0):
+    def add_actor(self, name: str, params: int, pos, angle, set_id: int = 0xFFFF, index: int = 0,
+                  tag: bytes = b"ACTR"):
+        # NOTE: dStage_dt_c_roomLoader (src/d/d_stage.cpp) does NOT process the
+        # "ACTR" tag at all for room.dzr -- that tag is only read from the
+        # stage-wide stage.dzs by dStage_dt_c_stageLoader. Per-room actors live
+        # in the day/story "layer" chunks ACT0-ACT9/ACTa-ACTe, selected at
+        # runtime by dComIfG_play_c::getLayerNo(0). Pass tag=b"ACT0" (etc.) to
+        # actually be read for a room archive.
         entry = self.pack_actr_entry(name, params, pos, angle, set_id)
-        self.append_entry(b"ACTR", entry)
+        self.append_entry(tag, entry)

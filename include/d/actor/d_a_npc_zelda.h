@@ -106,7 +106,7 @@ public:
 private:
     /* 0xE40 */ NPC_ZELDA_HIO_CLASS* mpHIO;
     /* 0xE44 */ dCcD_Cyl mCyl;
-    /* 0xF80 */ u8 field_0xf80;
+    /* 0xF80 */ u8 mType;
     /* 0xF84 */ actionFunc mAction1;
     /* 0xF90 */ actionFunc mAction2;
     /* 0xF9C */ u8 field_0xf9c[0xfa0 - 0xf9c];
