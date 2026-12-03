@@ -214,6 +214,7 @@ enum {
     fpcDwPi_Tag_WaterFall_e,
     fpcDwPi_E_HZ_e,
     fpcDwPi_E_WS_e,
+    fpcDwPi_E_DarkKnight_e,
     fpcDwPi_E_OC_e,
     fpcDwPi_E_DT_e,
     fpcDwPi_E_OT_e,

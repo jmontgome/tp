@@ -796,6 +796,7 @@ static DynamicNameTableEntry const DynamicNameTable[] = {
     #if VERSION != VERSION_SHIELD_DEBUG
     {fpcNm_GRASS_e, "d_a_grass"},
     #endif
+    {fpcNm_E_DARKKNIGHT_e, "d_a_e_darkknight"},
     {-1, NULL},
 };
 

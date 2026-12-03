@@ -805,6 +805,7 @@ static dStage_objectNameInf l_objectName[] = {
     OBJNAME("chin",    fpcNm_NPC_CHIN_e,          -1),
     OBJNAME("ins",     fpcNm_NPC_INS_e,           -1),
     OBJNAME("Shop0",   fpcNm_NPC_SHOP0_e,         -1),
+    OBJNAME("DKnight", fpcNm_E_DARKKNIGHT_e,    -1),
     OBJNAME("TagSch",  fpcNm_Tag_Schedule_e,      -1),
     OBJNAME("TagEsc",  fpcNm_Tag_Escape_e,        -1),
     OBJNAME("passer",  fpcNm_PASSER_MNG_e,        0x00),

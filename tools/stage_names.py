@@ -54,7 +54,12 @@ STAGE_NAMES = {
 # only the human-readable meaning of each number is stage-specific and
 # needs to be filled in per stage as we map more of them.
 ROOM_NAMES = {
-    ("F_SP103", 0): "Main Village (exterior, incl. Link's house)",
+    # Confirmed in-game (actual playtest), not inferred from actor lists --
+    # the ACTR/ACT0 content alone was misleading here (room 1 has the
+    # scarecrow minigame and several villager NPCs, but that's because they
+    # wander near Link's house too, not because it's the plaza).
+    ("F_SP103", 0): "Ordon Village (main plaza/square, villager houses)",
+    ("F_SP103", 1): "Link's house (exterior)",
 }
 
 

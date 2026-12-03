@@ -400,6 +400,7 @@ extern process_profile_definition g_profile_NPC_SHAD;
 extern process_profile_definition g_profile_NPC_SHAMAN;
 extern process_profile_definition g_profile_NPC_SHOE;
 extern process_profile_definition g_profile_NPC_SHOP0;
+extern process_profile_definition g_profile_E_DARKKNIGHT;
 extern process_profile_definition g_profile_NPC_SMARO;
 extern process_profile_definition g_profile_NPC_SOLA;
 extern process_profile_definition g_profile_NPC_SOLDIERa;

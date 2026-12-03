@@ -81,10 +81,21 @@ def package_actor_model_arc(
     rarc.add_root_directory()
     root_node = rarc.nodes[0]
 
+    # Directory type tags are a separate 4-byte field from the name string --
+    # the engine's dRes_info_c::loadResource() dispatches on this exact tag
+    # (e.g. nodeType == 'BMDE') to decide how to parse each file. Confirmed
+    # against the real files/res/Object/Zelda.arc layout on disc.
+    FOLDER_TYPE_TAGS = {
+        "bmde": "BMDE",
+        "bck": "BCK ",
+        "btk": "BTK ",
+        "btp": "BTP ",
+    }
+
     def add_folder_with_files(folder_name: str, paths: list[Path]):
         if not paths:
             return
-        _, node = rarc.add_new_directory(folder_name, "", root_node)
+        _, node = rarc.add_new_directory(folder_name, FOLDER_TYPE_TAGS[folder_name], root_node)
         for p in paths:
             rarc.add_new_file(p.name, BytesIO(p.read_bytes()), node)
 

@@ -1664,7 +1664,10 @@ modules:
   symbols: config/GZ2E01/rels/d_a_npc_zelRo/symbols.txt
   splits: config/GZ2E01/rels/d_a_npc_zelRo/splits.txt
 - object: files/rel/Final/Release/d_a_npc_zelda.rel
-  hash: 00ac85790c97ec0f40fd765460c52dbb033223b7
+  # No hash: intentionally -- DLC dialogue pilot adds new content, so this
+  # module's compiled bytes will never match retail. Omitting hash tells
+  # `dtk rel make -c` to skip verification for this module only; every
+  # other module is still checked normally.
   symbols: config/GZ2E01/rels/d_a_npc_zelda/symbols.txt
   splits: config/GZ2E01/rels/d_a_npc_zelda/splits.txt
 - object: files/rel/Final/Release/d_a_npc_zra.rel

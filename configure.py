@@ -2434,6 +2434,7 @@ config.libs = [
     ActorRel(MatchingFor(ALL_GCN), "d_a_e_mm_mt"),
     ActorRel(MatchingFor(ALL_GCN), "d_a_e_ms"),
     ActorRel(MatchingFor(ALL_GCN), "d_a_e_nz"),
+    ActorRel(Equivalent, "d_a_e_darkknight"), # new DLC actor, no retail counterpart
     ActorRel(MatchingFor(ALL_GCN), "d_a_e_oc"),
     ActorRel(MatchingFor(ALL_GCN), "d_a_e_oct_bg"),
     ActorRel(MatchingFor(ALL_GCN), "d_a_e_ot"),

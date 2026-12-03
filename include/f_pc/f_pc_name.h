@@ -800,6 +800,10 @@ enum {
     /* 0x316 */ fpcNm_METER2_e,
     /* 0x317 */ fpcNm_GAMEOVER_e,
 
+    /* End Game DLC Content */
+    
+    /* 0x318 */ fpcNm_E_DARKKNIGHT_e,
+
     fpcNm_MAX_NUM,
 };
 
